@@ -8,6 +8,7 @@ interface LinkItem {
   url: string;
   avatar_url: string;
   category: string;
+  source: string;
 }
 
 const emptyLink: LinkItem = {
@@ -16,6 +17,7 @@ const emptyLink: LinkItem = {
   url: "",
   avatar_url: "",
   category: "",
+  source: "",
 };
 
 export function LinksConfigPanel({ value, saving, error, onSubmit }: PluginConfigPanelProps) {
@@ -46,6 +48,7 @@ export function LinksConfigPanel({ value, saving, error, onSubmit }: PluginConfi
               url: item.url.trim(),
               avatar_url: item.avatar_url.trim(),
               category: item.category.trim(),
+              source: item.source.trim(),
             }))
             .filter((item) => item.name || item.url),
         });
@@ -77,6 +80,14 @@ export function LinksConfigPanel({ value, saving, error, onSubmit }: PluginConfi
                   value={item.url}
                   placeholder="https://example.com"
                   onChange={(event) => updateLink(index, { url: event.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>对方友链页 URL</span>
+                <input
+                  value={item.source}
+                  placeholder="https://example.com/links"
+                  onChange={(event) => updateLink(index, { source: event.target.value })}
                 />
               </label>
               <label className="field">
@@ -141,6 +152,7 @@ function normalizeLink(value: unknown): LinkItem {
     url: stringValue(value.url),
     avatar_url: stringValue(value.avatar_url),
     category: stringValue(value.category),
+    source: stringValue(value.source),
   };
 }
 
