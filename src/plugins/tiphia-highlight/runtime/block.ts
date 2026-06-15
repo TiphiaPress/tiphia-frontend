@@ -6,25 +6,39 @@ import { copyCode } from "./clipboard";
 import { configKey, escapeHtml, mergeCodeClass, readOriginalSource } from "./domText";
 import "./prismTypes";
 
-export async function enhanceBlock(pre: HTMLElement, config: HighlightConfig, force = false) {
-  const code = pre.querySelector("code");
-  if (!code) return;
-
+export async function enhanceBlock(pre: HTMLElement, config: HighlightConfig, force = false, highlight = true) {
+  const code = ensureCodeElement(pre);
   const source = readOriginalSource(code);
   const detectedLanguage = normalizeLanguage(detectLanguage(code, source));
-  await ensurePrismLanguage(detectedLanguage).catch(() => undefined);
-  const language = resolvePrismLanguage(detectedLanguage, window.Prism?.languages);
-  const key = configKey(config, source, language);
-  if (!force && pre.dataset.tiphiaHighlighted === key) {
+  const initialLanguage = resolvePrismLanguage(detectedLanguage, window.Prism?.languages);
+  const initialKey = configKey(config, source, initialLanguage);
+  if (!force && pre.dataset.tiphiaHighlighted === initialKey) {
     cleanupPrismPlugins(pre.closest<HTMLElement>(".tiphia-code-block"), pre);
     return;
   }
 
+  pre.dataset.tiphiaHighlighted = initialKey;
+  applyCodeShell(pre, code, config, source, initialLanguage);
+
+  if (!highlight) return;
+
+  await ensurePrismLanguage(detectedLanguage).catch(() => undefined);
+  const language = resolvePrismLanguage(detectedLanguage, window.Prism?.languages);
+  const finalKey = configKey(config, source, language);
+  if (!force && pre.dataset.tiphiaHighlighted === finalKey && code.classList.contains(`language-${language}`)) {
+    cleanupPrismPlugins(pre.closest<HTMLElement>(".tiphia-code-block"), pre);
+    return;
+  }
+
+  pre.dataset.tiphiaHighlighted = finalKey;
+  applyCodeShell(pre, code, config, source, language);
+}
+
+function applyCodeShell(pre: HTMLElement, code: HTMLElement, config: HighlightConfig, source: string, language: string) {
   code.className = mergeCodeClass(code.className, language);
   code.dataset.tiphiaSource = source;
   renderHighlightedCode(code, source, language);
 
-  pre.dataset.tiphiaHighlighted = key;
   pre.classList.add("tiphia-code-pre");
   pre.classList.toggle("wrap", config.line_wrap);
   pre.classList.remove("line-numbers");
@@ -53,6 +67,18 @@ function ensureBlock(pre: HTMLElement) {
   }
   return block;
 }
+
+function ensureCodeElement(pre: HTMLElement) {
+  const existing = pre.querySelector<HTMLElement>("code");
+  if (existing) return existing;
+
+  const code = document.createElement("code");
+  code.textContent = pre.textContent ?? "";
+  pre.textContent = "";
+  pre.appendChild(code);
+  return code;
+}
+
 
 function renderHighlightedCode(code: HTMLElement, source: string, language: string) {
   const grammar = window.Prism?.languages?.[language];

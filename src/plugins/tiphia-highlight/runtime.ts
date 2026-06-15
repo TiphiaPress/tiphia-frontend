@@ -5,18 +5,22 @@ import { loadPrism } from "./runtime/prismLoader";
 
 export type { HighlightConfig, HighlightStyle } from "./config";
 
-const HIGHLIGHT_SELECTOR = ".article .content pre";
+const HIGHLIGHT_SELECTOR = ".content pre, .article pre, [data-highlight-root] pre";
 
 export function enhanceCodeBlocks() {
   let cancelled = false;
+  let configured = false;
   const run = () => {
     if (cancelled) return;
+    if (!configured) void applyHighlight(defaultHighlightConfig, false);
     getHighlightConfig()
       .then(async (config) => {
+        configured = true;
         await loadPrism(config);
         if (!cancelled) void applyHighlight(config);
       })
       .catch(() => {
+        configured = true;
         if (!cancelled) void applyHighlight(defaultHighlightConfig);
       });
   };
@@ -36,8 +40,10 @@ export async function enhancePreviewCodeBlock(pre: HTMLElement, config: Highligh
   await enhanceBlock(pre, config, true);
 }
 
-async function applyHighlight(config: HighlightConfig) {
-  await Promise.all(Array.from(document.querySelectorAll<HTMLElement>(HIGHLIGHT_SELECTOR), (pre) => enhanceBlock(pre, config)));
+async function applyHighlight(config: HighlightConfig, highlight = true) {
+  await Promise.all(Array.from(document.querySelectorAll<HTMLElement>(HIGHLIGHT_SELECTOR))
+    .filter((pre) => !pre.closest(".tiphia-code-block") || pre.classList.contains("tiphia-code-pre"))
+    .map((pre) => enhanceBlock(pre, config, false, highlight)));
 }
 
 
